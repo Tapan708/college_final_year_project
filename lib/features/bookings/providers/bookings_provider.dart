@@ -63,8 +63,6 @@ class BookingNotifier extends StateNotifier<BookingState> {
     required double totalAmount,
     required double advancePaid,
     String? specialRequests,
-    String? customerName,
-    String? customerPhone,
   }) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
@@ -77,8 +75,6 @@ class BookingNotifier extends StateNotifier<BookingState> {
         totalAmount: totalAmount,
         advancePaid: advancePaid,
         specialRequests: specialRequests,
-        customerName: customerName,
-        customerPhone: customerPhone,
       );
       state = state.copyWith(isLoading: false, createdBooking: booking);
       return booking;
@@ -94,8 +90,6 @@ class BookingNotifier extends StateNotifier<BookingState> {
     required String hotelId,
     required double amount,
     required String stripePaymentIntentId,
-    String? customerName,
-    String? customerPhone,
   }) async {
     try {
       await _paymentsRepo.createPaymentRecord(
@@ -105,8 +99,6 @@ class BookingNotifier extends StateNotifier<BookingState> {
         amount: amount,
         stripePaymentIntentId: stripePaymentIntentId,
         paymentType: 'advance',
-        customerName: customerName,
-        customerPhone: customerPhone,
       );
       await _bookingsRepo.updateBookingAfterPayment(
         bookingId: bookingId,

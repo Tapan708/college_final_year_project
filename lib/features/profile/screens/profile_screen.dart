@@ -81,8 +81,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Future<void> _logout() async {
     final confirm = await showDialog<bool>(
       context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
+      builder: (_) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('Sign Out', style: GoogleFonts.syne(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
@@ -90,22 +89,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             style: GoogleFonts.dmSans(color: AppColors.textSecondary)),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
+            onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
           ),
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
+            onPressed: () => Navigator.pop(context, true),
             child: const Text('Sign Out', style: TextStyle(color: AppColors.red)),
           ),
         ],
       ),
     );
-    
-    if (confirm == true && mounted) {
+    if (confirm == true) {
       await ref.read(authNotifierProvider.notifier).signOut();
-      if (mounted) {
-        context.go('/login');
-      }
+      if (mounted) context.go('/login');
     }
   }
 

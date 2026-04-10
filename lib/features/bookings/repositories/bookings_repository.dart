@@ -15,8 +15,6 @@ class BookingsRepository {
     required double totalAmount,
     required double advancePaid,
     String? specialRequests,
-    String? customerName,
-    String? customerPhone,
   }) async {
     final userId = SupabaseService.currentUserId!;
 
@@ -34,8 +32,6 @@ class BookingsRepository {
           'advance_paid': 0,
           'total_amount': totalAmount,
           'special_requests': specialRequests,
-          'customer_name': customerName,
-          'customer_phone': customerPhone,
         })
         .select()
         .single();

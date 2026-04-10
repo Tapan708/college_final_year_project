@@ -14,8 +14,6 @@ class BookingModel {
   final double advancePaid;
   final double totalAmount;
   final String? specialRequests;
-  final String? customerName;
-  final String? customerPhone;
   final DateTime createdAt;
 
   // Joined fields
@@ -40,8 +38,6 @@ class BookingModel {
     required this.advancePaid,
     required this.totalAmount,
     this.specialRequests,
-    this.customerName,
-    this.customerPhone,
     required this.createdAt,
     this.hotelName,
     this.packageName,
@@ -67,8 +63,6 @@ class BookingModel {
       advancePaid: double.tryParse(map['advance_paid']?.toString() ?? '0') ?? 0,
       totalAmount: double.tryParse(map['total_amount']?.toString() ?? '0') ?? 0,
       specialRequests: map['special_requests'],
-      customerName: map['customer_name'],
-      customerPhone: map['customer_phone'],
       createdAt: DateTime.tryParse(map['created_at'] ?? '') ?? DateTime.now(),
       hotelName: map['hotels']?['hotel_name'],
       hotelImageUrl: map['hotels']?['hotel_image_url'],
@@ -110,8 +104,6 @@ class PaymentModel {
   final String paymentStatus;
   final String? paymentMethod;
   final String? notes;
-  final String? customerName;
-  final String? customerPhone;
   final DateTime createdAt;
 
   // Joined
@@ -134,8 +126,6 @@ class PaymentModel {
     required this.paymentStatus,
     this.paymentMethod,
     this.notes,
-    this.customerName,
-    this.customerPhone,
     required this.createdAt,
     this.hotelName,
     this.packageName,
@@ -160,8 +150,6 @@ class PaymentModel {
       paymentStatus: map['payment_status'] ?? 'pending',
       paymentMethod: map['payment_method'],
       notes: map['notes'],
-      customerName: map['customer_name'],
-      customerPhone: map['customer_phone'],
       createdAt: DateTime.tryParse(map['created_at'] ?? '') ?? DateTime.now(),
       hotelName: map['hotels']?['hotel_name'],
       packageName: map['bookings']?['packages']?['package_name'],

@@ -13,8 +13,6 @@ class PaymentsRepository {
     required double amount,
     required String stripePaymentIntentId,
     required String paymentType,
-    String? customerName,
-    String? customerPhone,
   }) async {
     final userId = SupabaseService.currentUserId!;
 
@@ -29,8 +27,6 @@ class PaymentsRepository {
       'payment_type': paymentType,
       'payment_status': 'completed',
       'payment_method': 'card',
-      'customer_name': customerName,
-      'customer_phone': customerPhone,
     });
   }
 

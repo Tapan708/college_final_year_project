@@ -12,7 +12,6 @@ import '../../../models/hotel_model.dart';
 import '../../../widgets/app_button.dart';
 import '../../../services/stripe_service.dart';
 import '../../../services/supabase_service.dart';
-import '../../auth/providers/auth_provider.dart';
 import '../providers/bookings_provider.dart';
 
 class BookingSummaryScreen extends ConsumerStatefulWidget {
@@ -43,11 +42,6 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
     String? paymentIntentId;
 
     try {
-      // Get current user profile for customer details
-      final profile = await ref.read(currentProfileProvider.future);
-      final customerName = profile?.ownerName;
-      final customerPhone = profile?.phoneNumber;
-
       // 1. Create booking in Supabase first (status: pending, payment: unpaid)
       booking = await ref.read(bookingNotifierProvider.notifier).createBooking(
             hotelId: _pkg.hotelId,
@@ -59,8 +53,6 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
             advancePaid: _advancePaid,
             specialRequests:
                 _specialRequests.isNotEmpty ? _specialRequests : null,
-            customerName: customerName,
-            customerPhone: customerPhone,
           );
 
       if (booking == null) {
@@ -81,7 +73,7 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
       await Stripe.instance.initPaymentSheet(
         paymentSheetParameters: SetupPaymentSheetParameters(
           paymentIntentClientSecret: clientSecret,
-          merchantDisplayName: 'RoomSync',
+          merchantDisplayName: 'HotelOS',
           style: ThemeMode.dark,
           appearance: const PaymentSheetAppearance(
             colors: PaymentSheetAppearanceColors(
@@ -89,17 +81,6 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
               background: Color(0xFF1A1A1A),
             ),
           ),
-          billingDetails: BillingDetails(
-            address: Address(
-              country: 'IN',
-              city: '',
-              line1: '',
-              line2: '',
-              postalCode: '',
-              state: ''
-            ),
-          ),
-          allowsDelayedPaymentMethods: false,
         ),
       );
 
@@ -117,8 +98,6 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
                 hotelId: _pkg.hotelId,
                 amount: _advancePaid,
                 stripePaymentIntentId: paymentIntentId,
-                customerName: customerName,
-                customerPhone: customerPhone,
               );
 
       if (recorded) {

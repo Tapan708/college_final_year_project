@@ -2,13 +2,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/booking_model.dart';
 import '../providers/bookings_provider.dart';
-import 'booking_details_screen.dart';
 
 class MyBookingsScreen extends ConsumerStatefulWidget {
   const MyBookingsScreen({super.key});
@@ -24,8 +22,8 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
   @override
   void initState() {
     super.initState();
-    // 3 tabs: Upcoming | Active | Previous
-    _tabCtrl = TabController(length: 3, vsync: this);
+    // 4 tabs: Pending | Upcoming | Active | Previous
+    _tabCtrl = TabController(length: 4, vsync: this);
   }
 
   @override
@@ -60,9 +58,12 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
           indicatorColor: AppColors.gold,
           labelColor: AppColors.gold,
           unselectedLabelColor: AppColors.textMuted,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           labelStyle:
               GoogleFonts.syne(fontWeight: FontWeight.w600, fontSize: 13),
           tabs: const [
+            Tab(text: 'Pending'),
             Tab(text: 'Upcoming'),
             Tab(text: 'Active'),
             Tab(text: 'Previous'),
@@ -71,10 +72,14 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
       ),
       body: bookingsAsync.when(
         data: (bookings) {
-          // ── Upcoming: confirmed/pending + check-in is in the future ──────
+          // ── Pending: waiting for admin to accept/reject ──────────
+          final pending =
+              bookings.where((b) => b.bookingStatus == 'pending').toList();
+
+          // ── Upcoming: confirmed + check-in is in the future ──────
           final upcoming = bookings
               .where((b) =>
-                  (b.bookingStatus == 'confirmed' || b.bookingStatus == 'pending') &&
+                  b.bookingStatus == 'confirmed' &&
                   DateTime(b.startDate.year, b.startDate.month, b.startDate.day)
                       .isAfter(todayDate))
               .toList();
@@ -104,10 +109,17 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
             controller: _tabCtrl,
             children: [
               _BookingsList(
+                bookings: pending,
+                emptyEmoji: '⏳',
+                emptyTitle: 'No pending bookings',
+                emptyDesc:
+                    'Bookings waiting for hotel confirmation appear here',
+              ),
+              _BookingsList(
                 bookings: upcoming,
                 emptyEmoji: '📅',
                 emptyTitle: 'No upcoming bookings',
-                emptyDesc: 'Your confirmed and pending future bookings will appear here',
+                emptyDesc: 'Your confirmed future bookings will appear here',
               ),
               _BookingsList(
                 bookings: active,
@@ -223,18 +235,9 @@ class _BookingCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => BookingDetailsScreen(booking: booking),
-          ),
-        );
-      },
-      child: Opacity(
-        opacity: _isDimmed ? 0.55 : 1.0,
-        child: Container(
+    return Opacity(
+      opacity: _isDimmed ? 0.55 : 1.0,
+      child: Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
@@ -465,7 +468,6 @@ class _BookingCard extends ConsumerWidget {
             ),
           ],
         ),
-      ),
       ),
     );
   }
