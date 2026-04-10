@@ -9,7 +9,7 @@ class SupabaseConstants {
 class AppConstants {
   // Stripe
   static const String stripePublishableKey =
-      'pk_test_YOUR_STRIPE_PUBLISHABLE_KEY'; // Replace with your Stripe key
+      'pk_test_51R12odC0i24O9dU88MAWlLKvwXkFy0N6BwmjG5PPnA4zW9PyRjo7rhyRqkiTLf6J3AJMJAtC98fPWOR975TEMlj900jHqFrZMd';
 
   // Tables
   static const String profilesTable = 'profiles';
@@ -25,4 +25,8 @@ class AppConstants {
 
   // Payment
   static const double advancePaymentPercent = 0.5; // 50% advance
+  
+  // Stripe Secret Key (for testing only - move to backend in production)
+  static const String stripeSecretKey =
+      'sk_test_51R12odC0i24O9dU8UzegzhhXagdpxsZIHaNrzNRLmRAQHL5wCthfjM1Xk13SonYdZGGJLxTBTYhGJfQ9iYVod9CG00k6jeUru5';
 }

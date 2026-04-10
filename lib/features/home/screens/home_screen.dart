@@ -21,7 +21,18 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.bg,
-      body: CustomScrollView(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(currentProfileProvider);
+          ref.invalidate(userHotelsProvider);
+          await Future.wait([
+            ref.read(currentProfileProvider.future),
+            ref.read(userHotelsProvider.future),
+          ]);
+        },
+        color: AppColors.gold,
+        backgroundColor: AppColors.surface,
+        child: CustomScrollView(
         slivers: [
           // App Bar
           SliverAppBar(
@@ -77,11 +88,11 @@ class HomeScreen extends ConsumerWidget {
                                       color: AppColors.textPrimary,
                                     ),
                                     children: const [
-                                      TextSpan(text: 'Hotel'),
-                                      TextSpan(
-                                        text: 'OS',
-                                        style: TextStyle(color: AppColors.gold),
-                                      ),
+                                      TextSpan(text: 'RoomSync'),
+                                      // TextSpan(
+                                      //   text: 'OS',
+                                      //   style: TextStyle(color: AppColors.gold),
+                                      // ),
                                     ],
                                   ),
                                 ),
@@ -298,6 +309,7 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

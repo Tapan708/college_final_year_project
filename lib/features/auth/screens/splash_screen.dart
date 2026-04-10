@@ -89,22 +89,28 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   ),
                 ),
                 const SizedBox(height: 20),
-                RichText(
-                  text: TextSpan(
-                    style: GoogleFonts.syne(
-                      fontSize: 34,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                      color: AppColors.textPrimary,
-                    ),
-                    children: const [
-                      TextSpan(text: 'Hotel'),
-                      TextSpan(
-                        text: 'OS',
-                        style: TextStyle(color: AppColors.gold),
+                Column(
+                  children: [
+                    Text(
+                      'RoomSync',
+                      style: GoogleFonts.syne(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                        color: AppColors.textPrimary,
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'The Hotel Management System',
+                      style: GoogleFonts.dmSans(
+                        fontSize: 14,
+                        color: AppColors.gold,
+                        letterSpacing: 0.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -121,8 +127,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   height: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(AppColors.gold),
+                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.gold),
                   ),
                 ),
               ],

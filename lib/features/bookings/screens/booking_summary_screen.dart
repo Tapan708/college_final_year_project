@@ -5,10 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hotel/models/booking_model.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/hotel_model.dart';
 import '../../../widgets/app_button.dart';
+import '../../../services/stripe_service.dart';
+import '../../../services/supabase_service.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../providers/bookings_provider.dart';
 
 class BookingSummaryScreen extends ConsumerStatefulWidget {
@@ -35,76 +39,115 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
   Future<void> _proceedToPayment() async {
     setState(() => _isProcessing = true);
 
+    BookingModel? booking;
+    String? paymentIntentId;
+
     try {
-      // 1. Create booking in Supabase first
-      final booking =
-          await ref.read(bookingNotifierProvider.notifier).createBooking(
-                hotelId: _pkg.hotelId,
-                packageId: _pkg.id,
-                adminId: _pkg.adminId,
-                startDate: _startDate,
-                endDate: _endDate,
-                totalAmount: _totalAmount,
-                advancePaid: _advancePaid,
-                specialRequests:
-                    _specialRequests.isNotEmpty ? _specialRequests : null,
-              );
+      // Get current user profile for customer details
+      final profile = await ref.read(currentProfileProvider.future);
+      final customerName = profile?.ownerName;
+      final customerPhone = profile?.phoneNumber;
+
+      // 1. Create booking in Supabase first (status: pending, payment: unpaid)
+      booking = await ref.read(bookingNotifierProvider.notifier).createBooking(
+            hotelId: _pkg.hotelId,
+            packageId: _pkg.id,
+            adminId: _pkg.adminId,
+            startDate: _startDate,
+            endDate: _endDate,
+            totalAmount: _totalAmount,
+            advancePaid: _advancePaid,
+            specialRequests:
+                _specialRequests.isNotEmpty ? _specialRequests : null,
+            customerName: customerName,
+            customerPhone: customerPhone,
+          );
 
       if (booking == null) {
         _showError('Failed to create booking. Please try again.');
         return;
       }
 
-      // 2. Initialize Stripe payment sheet
-      // NOTE: In production, you call your backend to create a PaymentIntent
-      // and get a client_secret. For now we simulate the flow.
-      // Replace with your actual backend endpoint:
-      // final clientSecret = await _createPaymentIntent(_advancePaid);
+      // 2. Create Stripe Payment Intent
+      final userId = SupabaseService.currentUserId!;
+      final clientSecret = await StripeService.createPaymentIntentDirect(
+        amount: _advancePaid,
+        currency: 'INR',
+        bookingId: booking.id,
+        userId: userId,
+      );
 
-      // --- STRIPE PAYMENT INTEGRATION ---
-      // Uncomment and use this when you have a backend:
-      /*
+      // 3. Initialize Stripe Payment Sheet
       await Stripe.instance.initPaymentSheet(
         paymentSheetParameters: SetupPaymentSheetParameters(
           paymentIntentClientSecret: clientSecret,
-          merchantDisplayName: 'HotelOS',
+          merchantDisplayName: 'RoomSync',
           style: ThemeMode.dark,
-          appearance: PaymentSheetAppearance(
+          appearance: const PaymentSheetAppearance(
             colors: PaymentSheetAppearanceColors(
-              primary: AppColors.gold,
-              background: AppColors.surface,
+              primary: Color(0xFFD4AF37),
+              background: Color(0xFF1A1A1A),
             ),
           ),
+          billingDetails: BillingDetails(
+            address: Address(
+              country: 'IN',
+              city: '',
+              line1: '',
+              line2: '',
+              postalCode: '',
+              state: ''
+            ),
+          ),
+          allowsDelayedPaymentMethods: false,
         ),
       );
 
+      // 4. Present Payment Sheet to user
       await Stripe.instance.presentPaymentSheet();
-      */
 
-      // Simulate successful payment for demo (remove when real Stripe is integrated):
-      await Future.delayed(const Duration(seconds: 1));
-      const fakePaymentIntentId = 'pi_simulated_test_intent';
+      // 5. Payment successful - extract payment intent ID
+      paymentIntentId = clientSecret.split('_secret_').first;
 
-      // 3. Record payment & update booking
+      // 6. Record payment & update booking status in database
       final recorded =
           await ref.read(bookingNotifierProvider.notifier).recordPayment(
                 bookingId: booking.id,
                 adminId: _pkg.adminId,
                 hotelId: _pkg.hotelId,
                 amount: _advancePaid,
-                stripePaymentIntentId: fakePaymentIntentId,
+                stripePaymentIntentId: paymentIntentId,
+                customerName: customerName,
+                customerPhone: customerPhone,
               );
 
       if (recorded) {
         if (mounted) _showSuccess(booking.id);
       } else {
         _showError(
-            'Payment recorded but booking update failed. Contact support.');
+            'Payment successful but booking update failed. Contact support with booking ID: ${booking.id}');
       }
     } on StripeException catch (e) {
-      _showError('Payment cancelled or failed: ${e.error.localizedMessage}');
+      // Handle Stripe-specific errors
+      if (e.error.code == FailureCode.Canceled) {
+        _showError('Payment cancelled');
+      } else {
+        _showError(
+            'Payment failed: ${e.error.localizedMessage ?? "Unknown error"}');
+      }
+
+      // If booking was created but payment failed, you might want to cancel it
+      if (booking != null) {
+        // Optionally: Cancel the booking or mark it as failed
+        // await ref.read(bookingNotifierProvider.notifier).cancelBooking(booking.id);
+      }
     } catch (e) {
-      _showError(e.toString());
+      _showError('Error: ${e.toString()}');
+
+      // If booking was created but payment failed
+      if (booking != null) {
+        // Optionally: Cancel the booking
+      }
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }

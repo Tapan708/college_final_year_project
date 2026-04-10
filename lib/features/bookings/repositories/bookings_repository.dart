@@ -15,6 +15,8 @@ class BookingsRepository {
     required double totalAmount,
     required double advancePaid,
     String? specialRequests,
+    String? customerName,
+    String? customerPhone,
   }) async {
     final userId = SupabaseService.currentUserId!;
 
@@ -32,11 +34,13 @@ class BookingsRepository {
           'advance_paid': 0,
           'total_amount': totalAmount,
           'special_requests': specialRequests,
+          'customer_name': customerName,
+          'customer_phone': customerPhone,
         })
         .select()
         .single();
 
-    return BookingModel.fromMap(data);
+    return BookingModel.fromMap(data as Map<String, dynamic>);
   }
 
   Future<void> updateBookingAfterPayment({
@@ -48,6 +52,18 @@ class BookingsRepository {
       'payment_status': 'advance_paid',
       'booking_status': 'confirmed',
     }).eq('id', bookingId);
+  }
+
+  // ── Cancel booking by user — 0% refund, payment_status stays advance_paid ──
+  // booking_status → 'cancelled'
+  // payment_status stays as-is (advance_paid / unpaid — no refund given)
+  // RLS ensures only the booking owner (user_id = auth.uid()) can cancel
+  Future<void> cancelBooking(String bookingId) async {
+    await _client
+        .from('bookings')
+        .update({'booking_status': 'cancelled'})
+        .eq('id', bookingId)
+        .eq('user_id', SupabaseService.currentUserId!); // extra safety
   }
 
   Future<List<BookingModel>> fetchUserBookings() async {
@@ -62,5 +78,16 @@ class BookingsRepository {
     return (data as List)
         .map((b) => BookingModel.fromMap(b as Map<String, dynamic>))
         .toList();
+  }
+
+  Future<void> deletePendingBooking(String bookingId) async {
+    if (bookingId.isEmpty) return;
+    try {
+      await _client
+          .from('bookings')
+          .delete()
+          .eq('id', bookingId)
+          .eq('booking_status', 'pending');
+    } catch (_) {}
   }
 }

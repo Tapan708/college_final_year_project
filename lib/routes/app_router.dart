@@ -99,6 +99,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           return BookingSummaryScreen(data: extra);
         },
       ),
+      // GoRoute(
+      //   path: '/booking-details/:bookingId',
+      //   builder: (context, state) =>
+      //       BookingDetailsScreen(bookingId: state.pathParameters['bookingId']!),
+      // ),
     ],
   );
 });

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../repositories/bookings_repository.dart';
 import '../../payments/repositories/payments_repository.dart';
 import '../../../models/booking_model.dart';
+// import '../../../models/payment_model.dart';
 
 final bookingsRepositoryProvider = Provider<BookingsRepository>((ref) {
   return BookingsRepository();
@@ -23,7 +24,6 @@ final userPaymentsProvider = FutureProvider<List<PaymentModel>>((ref) async {
   return repo.fetchUserPayments();
 });
 
-// State for booking flow
 class BookingState {
   final bool isLoading;
   final String? error;
@@ -39,13 +39,12 @@ class BookingState {
     bool? isLoading,
     String? error,
     BookingModel? createdBooking,
-  }) {
-    return BookingState(
-      isLoading: isLoading ?? this.isLoading,
-      error: error,
-      createdBooking: createdBooking ?? this.createdBooking,
-    );
-  }
+  }) =>
+      BookingState(
+        isLoading: isLoading ?? this.isLoading,
+        error: error,
+        createdBooking: createdBooking ?? this.createdBooking,
+      );
 }
 
 class BookingNotifier extends StateNotifier<BookingState> {
@@ -64,6 +63,8 @@ class BookingNotifier extends StateNotifier<BookingState> {
     required double totalAmount,
     required double advancePaid,
     String? specialRequests,
+    String? customerName,
+    String? customerPhone,
   }) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
@@ -76,6 +77,8 @@ class BookingNotifier extends StateNotifier<BookingState> {
         totalAmount: totalAmount,
         advancePaid: advancePaid,
         specialRequests: specialRequests,
+        customerName: customerName,
+        customerPhone: customerPhone,
       );
       state = state.copyWith(isLoading: false, createdBooking: booking);
       return booking;
@@ -91,6 +94,8 @@ class BookingNotifier extends StateNotifier<BookingState> {
     required String hotelId,
     required double amount,
     required String stripePaymentIntentId,
+    String? customerName,
+    String? customerPhone,
   }) async {
     try {
       await _paymentsRepo.createPaymentRecord(
@@ -100,6 +105,8 @@ class BookingNotifier extends StateNotifier<BookingState> {
         amount: amount,
         stripePaymentIntentId: stripePaymentIntentId,
         paymentType: 'advance',
+        customerName: customerName,
+        customerPhone: customerPhone,
       );
       await _bookingsRepo.updateBookingAfterPayment(
         bookingId: bookingId,
@@ -110,6 +117,24 @@ class BookingNotifier extends StateNotifier<BookingState> {
       state = state.copyWith(error: e.toString());
       return false;
     }
+  }
+
+  // ── Called from my_bookings_screen when user taps Cancel ──
+  // Sets booking_status = 'cancelled', payment_status unchanged (0% refund)
+  Future<bool> cancelBooking(String bookingId) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      await _bookingsRepo.cancelBooking(bookingId);
+      state = state.copyWith(isLoading: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
+    }
+  }
+
+  Future<void> deletePendingBooking(String bookingId) async {
+    await _bookingsRepo.deletePendingBooking(bookingId);
   }
 
   void reset() => state = const BookingState();

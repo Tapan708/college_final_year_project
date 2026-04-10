@@ -1,0 +1,117 @@
+╔══════════════════════════════════════════════════════════════════════╗
+║                                                                      ║
+║              ⚠️  CRITICAL DATABASE FIX REQUIRED  ⚠️                  ║
+║                                                                      ║
+╚══════════════════════════════════════════════════════════════════════╝
+
+🎯 THE PROBLEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Your payment works BUT database update fails due to missing RLS policy!
+
+Current Flow:
+  ✅ Stripe payment succeeds
+  ✅ Payment recorded in payments table
+  ❌ Booking update BLOCKED (no permission)
+  ❌ advance_paid stays 0
+  ❌ Shows "—" in My Bookings
+
+
+✅ THE FIX (2 MINUTES)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Step 1: Go to Supabase
+  → https://supabase.com/dashboard
+  → Select your project
+  → Go to SQL Editor
+
+Step 2: Run this SQL:
+
+  DROP POLICY IF EXISTS "bookings_update_user_own" ON public.bookings;
+
+  CREATE POLICY "bookings_update_user_own"
+      ON public.bookings FOR UPDATE
+      USING (auth.uid() = user_id)
+      WITH CHECK (auth.uid() = user_id);
+
+Step 3: Click "Run"
+
+Step 4: Test your app
+  $ flutter run
+  
+  Use test card: 4242 4242 4242 4242
+
+
+🔍 WHY THIS FIXES IT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Your database RLS policies:
+  ✅ bookings_select_user_own   - Users can READ their bookings
+  ✅ bookings_insert_user        - Users can CREATE bookings
+  ❌ MISSING!                    - Users CANNOT UPDATE bookings
+
+After payment, app tries to UPDATE booking with:
+  - advance_paid = 5000
+  - payment_status = 'advance_paid'
+  - booking_status = 'confirmed'
+
+Without the policy → Supabase BLOCKS the update!
+With the policy    → Supabase ALLOWS the update! ✅
+
+
+📊 BEFORE vs AFTER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+BEFORE FIX:
+  Payment → Update booking → BLOCKED → advance_paid = 0 ❌
+
+AFTER FIX:
+  Payment → Update booking → ALLOWED → advance_paid = 5000 ✅
+
+
+🧪 VERIFY IT WORKS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+After running SQL:
+
+1. Make test payment
+2. Check console logs:
+   ✅ Payment recorded successfully
+      Advance Paid: ₹5000
+
+3. Check "My Bookings":
+   ✅ Advance Paid: ₹5,000 (not ₹0)
+   ✅ Remaining: ₹5,000
+   ✅ Status: advance_paid
+
+
+🔒 IS THIS SAFE?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+YES! The policy ensures:
+  ✅ Users can ONLY update their own bookings
+  ✅ Users cannot update other users' bookings
+  ✅ Users cannot change ownership
+  ✅ Admins still have separate permissions
+
+This is standard practice for user-owned data!
+
+
+📝 FILES CREATED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  database/fix_booking_update_policy.sql  - SQL script to run
+  DATABASE_FIX_REQUIRED.md                - Detailed explanation
+  CRITICAL_FIX.md                         - Quick fix guide
+  FIX_NOW.txt                             - This file
+
+
+🎯 ACTION REQUIRED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Open Supabase SQL Editor
+2. Run the SQL policy (see above)
+3. Test payment flow
+4. Verify advance_paid shows correctly
+
+This is the ONLY thing preventing your payment data from showing! 🚀
